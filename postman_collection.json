@@ -1,369 +1,1004 @@
 {
   "info": {
-    "name": "Project Management API",
-    "description": "Collection for testing Project Management API endpoints",
+    "name": "Project Management API v2",
+    "description": "Collection for testing Project Management API endpoints.\n\nSetup:\n1. Set `baseUrl` variable (default: http://localhost:3000)\n2. Run 'Login (Admin)' request first - it auto-saves the JWT token\n3. All authenticated requests use this token automatically\n4. Run 'Create Project' requests to populate projectId variables",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Health Check",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/health",
-          "host": ["{{baseUrl}}"],
-          "path": ["health"]
-        },
-        "description": "Check if the server is running"
-      }
-    },
-    {
-      "name": "Create Project",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"name\": \"Website Redesign\",\n  \"clientName\": \"Acme Corp\",\n  \"status\": \"active\",\n  \"startDate\": \"2024-01-15T00:00:00.000Z\",\n  \"endDate\": \"2024-06-30T00:00:00.000Z\",\n  \"priority\": \"high\"\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/projects",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects"]
-        },
-        "description": "Create a new project with required fields"
-      }
-    },
-    {
-      "name": "Create Project - Minimal",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"name\": \"Mobile App Development\",\n  \"clientName\": \"Tech Startup Inc\",\n  \"startDate\": \"2024-02-01T00:00:00.000Z\"\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/projects",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects"]
-        },
-        "description": "Create project with only required fields"
-      }
-    },
-    {
-      "name": "Create Project - Invalid (Missing Fields)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"name\": \"Incomplete Project\"\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/projects",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects"]
-        },
-        "description": "Should fail - missing required fields"
-      }
-    },
-    {
-      "name": "Create Project - Invalid (EndDate Before StartDate)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"name\": \"Invalid Date Project\",\n  \"clientName\": \"Test Client\",\n  \"startDate\": \"2024-12-31T00:00:00.000Z\",\n  \"endDate\": \"2024-01-01T00:00:00.000Z\"\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/projects",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects"]
-        },
-        "description": "Should fail - endDate before startDate"
-      }
-    },
-    {
-      "name": "List All Projects",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/projects",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects"]
-        },
-        "description": "Get all non-deleted projects"
-      }
-    },
-    {
-      "name": "List Projects - Filter by Status",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/projects?status=active",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects"],
-          "query": [
+      "name": "Auth",
+      "description": "Authentication endpoints - Login and Register",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "event": [
             {
-              "key": "status",
-              "value": "active"
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('authToken', data.data.token);",
+                  "  pm.test('Login successful', () => {",
+                  "    pm.expect(data.success).to.be.true;",
+                  "    pm.expect(data.data.token).to.be.a('string');",
+                  "    pm.expect(data.data.user.role).to.equal('admin');",
+                  "  });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
             }
-          ]
-        },
-        "description": "Filter projects by status"
-      }
-    },
-    {
-      "name": "List Projects - Search",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/projects?search=acme",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects"],
-          "query": [
-            {
-              "key": "search",
-              "value": "acme"
-            }
-          ]
-        },
-        "description": "Search projects by name or client name"
-      }
-    },
-    {
-      "name": "List Projects - Sort by StartDate",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/projects?sort=startDate",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects"],
-          "query": [
-            {
-              "key": "sort",
-              "value": "startDate"
-            }
-          ]
-        },
-        "description": "Sort projects by start date"
-      }
-    },
-    {
-      "name": "List Projects - Combined Filters",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/projects?status=active&search=website&sort=createdAt",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects"],
-          "query": [
-            {
-              "key": "status",
-              "value": "active"
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
             },
-            {
-              "key": "search",
-              "value": "website"
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
             },
+            "description": "Login with admin credentials. Auto-saves JWT token to `authToken` variable for use in authenticated requests."
+          }
+        },
+        {
+          "name": "Login - Invalid Credentials (401)",
+          "event": [
             {
-              "key": "sort",
-              "value": "createdAt"
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Invalid credentials returns 401', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().success).to.be.false;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
             }
-          ]
-        },
-        "description": "Combine status filter, search, and sorting"
-      }
-    },
-    {
-      "name": "Get Project by ID",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/projects/{{projectId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects", "{{projectId}}"]
-        },
-        "description": "Get a specific project by ID (replace {{projectId}} with actual ID)"
-      }
-    },
-    {
-      "name": "Get Project - Not Found",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/projects/non-existent-id",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects", "non-existent-id"]
-        },
-        "description": "Should return 404"
-      }
-    },
-    {
-      "name": "Update Status - Active to On Hold",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"wrongpassword\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Should fail 401 - wrong password"
           }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"status\": \"on_hold\"\n}"
         },
-        "url": {
-          "raw": "{{baseUrl}}/projects/{{projectId}}/status",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects", "{{projectId}}", "status"]
-        },
-        "description": "Update project status from active to on_hold"
-      }
-    },
-    {
-      "name": "Update Status - Active to Completed",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+        {
+          "name": "Login - Missing Fields (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Missing fields returns 400', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().error).to.include('required');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Should fail 400 - missing password"
           }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"status\": \"completed\"\n}"
         },
-        "url": {
-          "raw": "{{baseUrl}}/projects/{{projectId}}/status",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects", "{{projectId}}", "status"]
-        },
-        "description": "Update project status from active to completed"
-      }
-    },
-    {
-      "name": "Update Status - On Hold to Active",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+        {
+          "name": "Register New User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Registration successful', () => {",
+                  "    pm.expect(data.success).to.be.true;",
+                  "    pm.expect(data.data.token).to.be.a('string');",
+                  "    pm.expect(data.data.user.role).to.equal('user');",
+                  "  });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"newuser\",\n  \"password\": \"password123\",\n  \"email\": \"newuser@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "description": "Register a new user. Only 'user' and 'viewer' roles allowed via registration. Returns JWT token."
           }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"status\": \"active\"\n}"
         },
-        "url": {
-          "raw": "{{baseUrl}}/projects/{{projectId}}/status",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects", "{{projectId}}", "status"]
-        },
-        "description": "Update project status from on_hold to active"
-      }
-    },
-    {
-      "name": "Update Status - Invalid Transition (Completed to Active)",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+        {
+          "name": "Register - Duplicate User (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Duplicate user returns 409', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().success).to.be.false;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"password123\",\n  \"email\": \"admin@duplicate.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "description": "Should fail 409 - username already exists"
           }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"status\": \"active\"\n}"
         },
-        "url": {
-          "raw": "{{baseUrl}}/projects/{{completedProjectId}}/status",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects", "{{completedProjectId}}", "status"]
-        },
-        "description": "Should fail - cannot transition from completed"
-      }
-    },
-    {
-      "name": "Update Status - Invalid Status Value",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+        {
+          "name": "Register - Short Password (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Short password returns 400', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().error).to.include('6 characters');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"shortpw\",\n  \"password\": \"12345\",\n  \"email\": \"short@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "description": "Should fail 400 - password must be at least 6 characters"
           }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"status\": \"invalid_status\"\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/projects/{{projectId}}/status",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects", "{{projectId}}", "status"]
-        },
-        "description": "Should fail - invalid status value"
-      }
+        }
+      ]
     },
     {
-      "name": "Delete Project",
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/projects/{{projectId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects", "{{projectId}}"]
+      "name": "Health & Info",
+      "description": "Server health and API information",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Health check returns 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Database is healthy', () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.success).to.be.true;",
+                  "  pm.expect(data.database.status).to.equal('healthy');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Check server health, database status, memory usage, and uptime"
+          }
         },
-        "description": "Soft delete a project (returns 204 No Content)"
-      }
+        {
+          "name": "API Info",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('API info returns successfully', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.apiVersion).to.equal('v1');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api",
+              "host": ["{{baseUrl}}"],
+              "path": ["api"]
+            },
+            "description": "Get API version info and available endpoints"
+          }
+        }
+      ]
     },
     {
-      "name": "Delete Project - Not Found",
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/projects/non-existent-id",
-          "host": ["{{baseUrl}}"],
-          "path": ["projects", "non-existent-id"]
+      "name": "Projects - Create",
+      "description": "Create project endpoints (requires auth + CSRF header)",
+      "item": [
+        {
+          "name": "Create Project (Full Fields)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('projectId', data.data.id);",
+                  "  pm.test('Project created successfully', () => {",
+                  "    pm.expect(data.success).to.be.true;",
+                  "    pm.expect(data.data.name).to.equal('Website Redesign');",
+                  "    pm.expect(data.data.priority).to.equal('high');",
+                  "  });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Website Redesign\",\n  \"clientName\": \"Acme Corp\",\n  \"startDate\": \"2024-01-15T00:00:00.000Z\",\n  \"endDate\": \"2024-06-30T00:00:00.000Z\",\n  \"priority\": \"high\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            },
+            "description": "Create a project with all fields. Auto-saves ID to `projectId` variable."
+          }
         },
-        "description": "Should return 404"
-      }
+        {
+          "name": "Create Project (Minimal Fields)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('projectId2', data.data.id);",
+                  "  pm.test('Defaults applied correctly', () => {",
+                  "    pm.expect(data.data.status).to.equal('active');",
+                  "    pm.expect(data.data.priority).to.equal('medium');",
+                  "    pm.expect(data.data.endDate).to.be.null;",
+                  "  });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mobile App Development\",\n  \"clientName\": \"Tech Startup Inc\",\n  \"startDate\": \"2024-02-01T00:00:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            },
+            "description": "Create with only required fields. Defaults: status=active, priority=medium"
+          }
+        },
+        {
+          "name": "Create Project - Duplicate (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Duplicate rejected with 409', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().success).to.be.false;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Website Redesign\",\n  \"clientName\": \"Acme Corp\",\n  \"startDate\": \"2024-01-15T00:00:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            },
+            "description": "Should fail 409 - duplicate name + client"
+          }
+        },
+        {
+          "name": "Create Project - Missing Fields (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Validation error returns 400', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().error).to.include('required');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Incomplete Project\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            },
+            "description": "Should fail 400 - missing clientName and startDate"
+          }
+        },
+        {
+          "name": "Create Project - Invalid Dates (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Date validation returns 400', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().error).to.include('endDate');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid Date Project\",\n  \"clientName\": \"Test Client\",\n  \"startDate\": \"2024-12-31T00:00:00.000Z\",\n  \"endDate\": \"2024-01-01T00:00:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            },
+            "description": "Should fail 400 - endDate before startDate"
+          }
+        },
+        {
+          "name": "Create Project - No Auth (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns 401 without auth', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"No Auth\",\n  \"clientName\": \"Test\",\n  \"startDate\": \"2024-01-01T00:00:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            },
+            "description": "Should fail 401 - no Authorization header"
+          }
+        },
+        {
+          "name": "Create Project - No CSRF Header (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns 403 without CSRF header', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"No CSRF\",\n  \"clientName\": \"Test\",\n  \"startDate\": \"2024-01-01T00:00:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            },
+            "description": "Should fail 403 - missing X-Requested-With CSRF header"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects - Read",
+      "description": "List and get projects (public, no auth required)",
+      "item": [
+        {
+          "name": "List All Projects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns project list', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.data).to.be.an('array');",
+                  "  pm.expect(data.pagination).to.be.an('object');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            },
+            "description": "Get all non-deleted projects with pagination"
+          }
+        },
+        {
+          "name": "List Projects - Filter by Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects?status=active",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"],
+              "query": [{ "key": "status", "value": "active" }]
+            },
+            "description": "Filter by: active | on_hold | completed"
+          }
+        },
+        {
+          "name": "List Projects - Search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects?search=acme",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"],
+              "query": [{ "key": "search", "value": "acme" }]
+            },
+            "description": "Search in name and client name (case-insensitive)"
+          }
+        },
+        {
+          "name": "List Projects - Pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Pagination works', () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.data.length).to.be.at.most(2);",
+                  "  pm.expect(data.pagination.page).to.equal(1);",
+                  "  pm.expect(data.pagination.limit).to.equal(2);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects?page=1&limit=2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "2" }
+              ]
+            },
+            "description": "Paginate results (page starts at 1, max limit 1000)"
+          }
+        },
+        {
+          "name": "List Projects - Sort by Start Date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects?sort=startDate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"],
+              "query": [{ "key": "sort", "value": "startDate" }]
+            },
+            "description": "Sort by: createdAt | startDate (descending)"
+          }
+        },
+        {
+          "name": "List Projects - Combined Filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects?status=active&search=website&sort=createdAt&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"],
+              "query": [
+                { "key": "status", "value": "active" },
+                { "key": "search", "value": "website" },
+                { "key": "sort", "value": "createdAt" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Combine status filter, search, sort, and pagination"
+          }
+        },
+        {
+          "name": "Get Project by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns project data', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.id).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId}}"]
+            },
+            "description": "Get specific project by UUID"
+          }
+        },
+        {
+          "name": "Get Project - Invalid UUID (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Invalid UUID returns 400', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/not-a-valid-uuid",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "not-a-valid-uuid"]
+            },
+            "description": "Should fail 400 - invalid UUID format"
+          }
+        },
+        {
+          "name": "Get Project - Not Found (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Not found returns 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/00000000-0000-0000-0000-000000000000",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "00000000-0000-0000-0000-000000000000"]
+            },
+            "description": "Should fail 404 - valid UUID but not found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects - Update Status",
+      "description": "Update project status (requires auth + CSRF header)",
+      "item": [
+        {
+          "name": "Update: active -> on_hold",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status updated', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.status).to.equal('on_hold');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"on_hold\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId}}", "status"]
+            },
+            "description": "Transition: active -> on_hold"
+          }
+        },
+        {
+          "name": "Update: on_hold -> active",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"active\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId}}", "status"]
+            },
+            "description": "Transition: on_hold -> active"
+          }
+        },
+        {
+          "name": "Update: active -> completed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Project completed', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.status).to.equal('completed');",
+                  "  pm.expect(data.isCompleted).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"completed\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId}}", "status"]
+            },
+            "description": "Transition: active -> completed (terminal state)"
+          }
+        },
+        {
+          "name": "Update - Invalid Transition (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Invalid transition returns 409', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"active\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId}}", "status"]
+            },
+            "description": "Should fail 409 - completed is a terminal state"
+          }
+        },
+        {
+          "name": "Update - Invalid Status Value (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Invalid status returns 400', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"invalid_status\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId2}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId2}}", "status"]
+            },
+            "description": "Should fail 400 - status must be active, on_hold, or completed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects - Delete",
+      "description": "Delete projects (requires auth + CSRF header)",
+      "item": [
+        {
+          "name": "Delete Project (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Deleted with 204', () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId2}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId2}}"]
+            },
+            "description": "Soft delete project (returns 204 No Content)"
+          }
+        },
+        {
+          "name": "Delete Project - Already Deleted (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Already deleted returns 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId2}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId2}}"]
+            },
+            "description": "Should fail 404 - project already deleted"
+          }
+        },
+        {
+          "name": "Delete Project - Not Found (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Not found returns 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "X-Requested-With", "value": "XMLHttpRequest" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/00000000-0000-0000-0000-000000000000",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "00000000-0000-0000-0000-000000000000"]
+            },
+            "description": "Should fail 404 - project doesn't exist"
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -373,12 +1008,18 @@
       "type": "string"
     },
     {
+      "key": "authToken",
+      "value": "",
+      "type": "string",
+      "description": "JWT token - auto-populated by running 'Login (Admin)' request"
+    },
+    {
       "key": "projectId",
       "value": "",
       "type": "string"
     },
     {
-      "key": "completedProjectId",
+      "key": "projectId2",
       "value": "",
       "type": "string"
     }

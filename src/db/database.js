@@ -148,17 +148,16 @@ export class DatabaseManager {
    * Seed initial data (optional)
    */
   async seed() {
-    // Check if we already have data
-    const count = this.db.prepare('SELECT COUNT(*) as count FROM projects').get();
-    if (count.count > 0) {
+    // Check if admin user already exists
+    const userCount = this.db.prepare('SELECT COUNT(*) as count FROM users').get();
+    if (userCount.count > 0) {
       return; // Already seeded
     }
 
-    // Add sample admin user (password: admin123)
     const bcrypt = await import('bcryptjs');
-    const passwordHash = bcrypt.default.hashSync('admin123', 10);
-
     const { randomUUID } = await import('crypto');
+
+    const passwordHash = bcrypt.default.hashSync('admin123', 10);
 
     this.db.prepare(`
       INSERT INTO users (id, username, password_hash, email, role, created_at, updated_at)

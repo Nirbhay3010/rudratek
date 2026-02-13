@@ -6,6 +6,7 @@ import { randomUUID } from 'crypto';
 import rateLimit from 'express-rate-limit';
 import { createContainer } from './config/container.js';
 import { createProjectRoutes } from './routes/v1/projectRoutes.js';
+import { createAuthRoutes } from './routes/v1/authRoutes.js';
 import { errorHandler, notFoundHandler, requestLogger } from './middleware/errorHandler.js';
 import { generalLimiter } from './middleware/rateLimiter.js';
 
@@ -166,6 +167,9 @@ async function initializeApp() {
   });
 
   // API v1 routes
+  const db = container.get('db');
+  app.use('/api/v1/auth', createAuthRoutes(db));
+
   const projectController = container.get('projectController');
   app.use('/api/v1/projects', createProjectRoutes(projectController));
 

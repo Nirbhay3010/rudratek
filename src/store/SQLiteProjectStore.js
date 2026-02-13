@@ -65,8 +65,8 @@ export class SQLiteProjectStore {
       return project;
     } catch (error) {
       // Check for unique constraint violation
-      if (error.code === 'SQLITE_CONSTRAINT' || error.message?.includes('UNIQUE constraint')) {
-        if (error.message?.includes('idx_projects_unique_name_client')) {
+      if (error.code?.startsWith('SQLITE_CONSTRAINT') || error.message?.includes('UNIQUE constraint')) {
+        if (error.message?.includes('projects.name') || error.message?.includes('client_name')) {
           throw new Error('A project with this name and client already exists');
         }
         throw new Error('A project with this ID already exists');

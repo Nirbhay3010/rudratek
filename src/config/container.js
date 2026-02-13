@@ -20,6 +20,7 @@ export class Container {
   async initialize() {
     // Database
     const dbManager = createDatabase(this.options.dbPath);
+    await dbManager.seed();
     this.instances.set('dbManager', dbManager);
     this.instances.set('db', dbManager.getDatabase());
 
