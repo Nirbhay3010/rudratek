@@ -1,0 +1,33 @@
+{
+  "name": "project-management-api",
+  "version": "2.0.0",
+  "description": "Production-ready Backend API for Project Management System with SQLite, Authentication, and Security",
+  "main": "src/index.v2.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.v2.js",
+    "start:v1": "node src/index.js",
+    "dev": "node --watch src/index.v2.js",
+    "dev:v1": "node --watch src/index.js",
+    "test": "node --test src/**/*.v2.test.js",
+    "test:v1": "node --test src/**/*.test.js",
+    "test:all": "node --test src/**/*.test.js"
+  },
+  "keywords": [
+    "api",
+    "project-management",
+    "backend"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^12.6.2",
+    "cors": "^2.8.6",
+    "express": "^4.18.2",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "uuid": "^13.0.0"
+  }
+}

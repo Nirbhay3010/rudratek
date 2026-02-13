@@ -1,0 +1,386 @@
+{
+  "info": {
+    "name": "Project Management API",
+    "description": "Collection for testing Project Management API endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
+        },
+        "description": "Check if the server is running"
+      }
+    },
+    {
+      "name": "Create Project",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Website Redesign\",\n  \"clientName\": \"Acme Corp\",\n  \"status\": \"active\",\n  \"startDate\": \"2024-01-15T00:00:00.000Z\",\n  \"endDate\": \"2024-06-30T00:00:00.000Z\",\n  \"priority\": \"high\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/projects",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects"]
+        },
+        "description": "Create a new project with required fields"
+      }
+    },
+    {
+      "name": "Create Project - Minimal",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Mobile App Development\",\n  \"clientName\": \"Tech Startup Inc\",\n  \"startDate\": \"2024-02-01T00:00:00.000Z\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/projects",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects"]
+        },
+        "description": "Create project with only required fields"
+      }
+    },
+    {
+      "name": "Create Project - Invalid (Missing Fields)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Incomplete Project\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/projects",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects"]
+        },
+        "description": "Should fail - missing required fields"
+      }
+    },
+    {
+      "name": "Create Project - Invalid (EndDate Before StartDate)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Invalid Date Project\",\n  \"clientName\": \"Test Client\",\n  \"startDate\": \"2024-12-31T00:00:00.000Z\",\n  \"endDate\": \"2024-01-01T00:00:00.000Z\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/projects",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects"]
+        },
+        "description": "Should fail - endDate before startDate"
+      }
+    },
+    {
+      "name": "List All Projects",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects"]
+        },
+        "description": "Get all non-deleted projects"
+      }
+    },
+    {
+      "name": "List Projects - Filter by Status",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects?status=active",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects"],
+          "query": [
+            {
+              "key": "status",
+              "value": "active"
+            }
+          ]
+        },
+        "description": "Filter projects by status"
+      }
+    },
+    {
+      "name": "List Projects - Search",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects?search=acme",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects"],
+          "query": [
+            {
+              "key": "search",
+              "value": "acme"
+            }
+          ]
+        },
+        "description": "Search projects by name or client name"
+      }
+    },
+    {
+      "name": "List Projects - Sort by StartDate",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects?sort=startDate",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects"],
+          "query": [
+            {
+              "key": "sort",
+              "value": "startDate"
+            }
+          ]
+        },
+        "description": "Sort projects by start date"
+      }
+    },
+    {
+      "name": "List Projects - Combined Filters",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects?status=active&search=website&sort=createdAt",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects"],
+          "query": [
+            {
+              "key": "status",
+              "value": "active"
+            },
+            {
+              "key": "search",
+              "value": "website"
+            },
+            {
+              "key": "sort",
+              "value": "createdAt"
+            }
+          ]
+        },
+        "description": "Combine status filter, search, and sorting"
+      }
+    },
+    {
+      "name": "Get Project by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{projectId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects", "{{projectId}}"]
+        },
+        "description": "Get a specific project by ID (replace {{projectId}} with actual ID)"
+      }
+    },
+    {
+      "name": "Get Project - Not Found",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/non-existent-id",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects", "non-existent-id"]
+        },
+        "description": "Should return 404"
+      }
+    },
+    {
+      "name": "Update Status - Active to On Hold",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"on_hold\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{projectId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects", "{{projectId}}", "status"]
+        },
+        "description": "Update project status from active to on_hold"
+      }
+    },
+    {
+      "name": "Update Status - Active to Completed",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"completed\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{projectId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects", "{{projectId}}", "status"]
+        },
+        "description": "Update project status from active to completed"
+      }
+    },
+    {
+      "name": "Update Status - On Hold to Active",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"active\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{projectId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects", "{{projectId}}", "status"]
+        },
+        "description": "Update project status from on_hold to active"
+      }
+    },
+    {
+      "name": "Update Status - Invalid Transition (Completed to Active)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"active\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{completedProjectId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects", "{{completedProjectId}}", "status"]
+        },
+        "description": "Should fail - cannot transition from completed"
+      }
+    },
+    {
+      "name": "Update Status - Invalid Status Value",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"invalid_status\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{projectId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects", "{{projectId}}", "status"]
+        },
+        "description": "Should fail - invalid status value"
+      }
+    },
+    {
+      "name": "Delete Project",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{projectId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects", "{{projectId}}"]
+        },
+        "description": "Soft delete a project (returns 204 No Content)"
+      }
+    },
+    {
+      "name": "Delete Project - Not Found",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/non-existent-id",
+          "host": ["{{baseUrl}}"],
+          "path": ["projects", "non-existent-id"]
+        },
+        "description": "Should return 404"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "projectId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "completedProjectId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
