@@ -126,6 +126,12 @@ export class DatabaseManager {
       ON projects(client_name COLLATE NOCASE) WHERE is_deleted = 0
     `);
 
+    // CRITICAL FIX: Unique composite index to prevent duplicates
+    this.db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_projects_unique_name_client
+      ON projects(name COLLATE NOCASE, client_name COLLATE NOCASE) WHERE is_deleted = 0
+    `);
+
     // User indexes
     this.db.exec(`
       CREATE INDEX IF NOT EXISTS idx_users_username

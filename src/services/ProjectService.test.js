@@ -1,16 +1,28 @@
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { ProjectService } from './ProjectService.js';
-import { projectStore } from '../store/ProjectStore.js';
+import { SQLiteProjectStore } from '../store/SQLiteProjectStore.js';
+import { DatabaseManager } from '../db/database.js';
 import { PROJECT_STATUS } from '../config/constants.js';
 
-describe('ProjectService', () => {
+describe('ProjectService with SQLite', () => {
   let service;
+  let store;
+  let dbManager;
 
   beforeEach(() => {
-    // Clear store before each test using public reset method
-    projectStore.reset();
-    service = new ProjectService();
+    // Create in-memory database for testing
+    dbManager = new DatabaseManager(':memory:');
+    dbManager.initialize();
+
+    store = new SQLiteProjectStore(dbManager.getDatabase());
+    service = new ProjectService(store);
+  });
+
+  afterEach(() => {
+    if (dbManager) {
+      dbManager.close();
+    }
   });
 
   describe('createProject', () => {
@@ -29,6 +41,10 @@ describe('ProjectService', () => {
       assert.strictEqual(project.status, PROJECT_STATUS.ACTIVE);
       assert.ok(project.id);
       assert.ok(project.createdAt);
+
+      // Verify date normalization (BUG FIX #3)
+      assert.ok(project.startDate.endsWith('Z'));
+      assert.ok(project.createdAt.includes('T'));
     });
 
     it('should reject project with missing required fields', async () => {
@@ -39,6 +55,41 @@ describe('ProjectService', () => {
           return true;
         }
       );
+    });
+
+    it('should reject duplicate project', async () => {
+      const projectData = {
+        name: 'Test Project',
+        clientName: 'Test Client',
+        startDate: '2024-01-01T00:00:00.000Z'
+      };
+
+      await service.createProject(projectData);
+
+      // Try to create duplicate
+      await assert.rejects(
+        async () => await service.createProject(projectData),
+        (err) => {
+          assert.strictEqual(err.statusCode, 409);
+          assert.ok(err.message.includes('already exists'));
+          return true;
+        }
+      );
+    });
+
+    it('should normalize dates to ISO format', async () => {
+      const projectData = {
+        name: 'Test Project',
+        clientName: 'Test Client',
+        startDate: '2024-02-10', // Date only (no time)
+        endDate: '2024-03-10T00:00:00Z' // With time but no milliseconds
+      };
+
+      const project = await service.createProject(projectData);
+
+      // Both should be normalized to full ISO with Z suffix
+      assert.ok(project.startDate.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/));
+      assert.ok(project.endDate.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/));
     });
 
     it('should reject project with endDate before startDate', async () => {
@@ -90,7 +141,7 @@ describe('ProjectService', () => {
 
     it('should throw error for non-existent project', async () => {
       await assert.rejects(
-        async () => await service.getProjectById('non-existent-id'),
+        async () => await service.getProjectById('550e8400-e29b-41d4-a716-446655440000'),
         (err) => {
           assert.strictEqual(err.statusCode, 404);
           assert.strictEqual(err.message, 'Project not found');
@@ -141,6 +192,23 @@ describe('ProjectService', () => {
       const result = await service.listProjects({ search: 'Client B' });
       assert.strictEqual(result.data.length, 1);
       assert.strictEqual(result.data[0].clientName, 'Client B');
+    });
+
+    it('should paginate results', async () => {
+      const result = await service.listProjects({ limit: 2, page: 1 });
+      assert.strictEqual(result.data.length, 2);
+      assert.strictEqual(result.pagination.total, 3);
+      assert.strictEqual(result.pagination.totalPages, 2);
+      assert.strictEqual(result.pagination.hasNextPage, true);
+    });
+
+    it('should sanitize search input', async () => {
+      // Very long search string
+      const longSearch = 'A'.repeat(1000);
+      const result = await service.listProjects({ search: longSearch });
+
+      // Should truncate to 100 chars
+      assert.strictEqual(result.data.length, 0); // No matches
     });
 
     it('should combine filters', async () => {
@@ -234,7 +302,26 @@ describe('ProjectService', () => {
 
     it('should throw error when deleting non-existent project', async () => {
       await assert.rejects(
-        async () => await service.deleteProject('non-existent-id'),
+        async () => await service.deleteProject('550e8400-e29b-41d4-a716-446655440000'),
+        (err) => {
+          assert.strictEqual(err.statusCode, 404);
+          return true;
+        }
+      );
+    });
+
+    it('should throw error when deleting already deleted project', async () => {
+      const project = await service.createProject({
+        name: 'Test Project',
+        clientName: 'Test Client',
+        startDate: '2024-01-01T00:00:00.000Z'
+      });
+
+      await service.deleteProject(project.id);
+
+      // Try to delete again
+      await assert.rejects(
+        async () => await service.deleteProject(project.id),
         (err) => {
           assert.strictEqual(err.statusCode, 404);
           return true;

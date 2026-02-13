@@ -2,7 +2,15 @@ import jwt from 'jsonwebtoken';
 import { AppError } from '../utils/errors.js';
 import { HTTP_STATUS } from '../config/constants.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+// CRITICAL FIX: Enforce JWT_SECRET in production
+const JWT_SECRET = process.env.JWT_SECRET || (() => {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('FATAL: JWT_SECRET environment variable must be set in production!');
+  }
+  console.warn('⚠️  WARNING: Using default JWT_SECRET. Set JWT_SECRET environment variable!');
+  return 'dev-secret-key-change-in-production-32chars-minimum';
+})();
+
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
 
 /**

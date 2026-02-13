@@ -1,10 +1,20 @@
 import { Project } from '../models/Project.js';
-import { projectStore } from '../store/ProjectStore.js';
 import { validateProjectCreation, validateStatusTransition, validateListQuery } from '../utils/validation.js';
 import { AppError } from '../utils/errors.js';
 import { HTTP_STATUS, SORT_FIELDS } from '../config/constants.js';
 
+/**
+ * Project Service with Dependency Injection
+ * No longer uses singleton pattern - store is injected
+ */
 export class ProjectService {
+  constructor(projectStore) {
+    if (!projectStore) {
+      throw new Error('ProjectStore is required');
+    }
+    this.store = projectStore;
+  }
+
   /**
    * Create a new project
    */
@@ -20,14 +30,21 @@ export class ProjectService {
       priority: projectData.priority
     });
 
-    return projectStore.create(project);
+    try {
+      return this.store.create(project);
+    } catch (error) {
+      if (error.message?.includes('already exists')) {
+        throw new AppError(error.message, HTTP_STATUS.CONFLICT);
+      }
+      throw error;
+    }
   }
 
   /**
    * Get project by ID
    */
   async getProjectById(id) {
-    const project = projectStore.findById(id);
+    const project = this.store.findById(id);
 
     if (!project) {
       throw new AppError('Project not found', HTTP_STATUS.NOT_FOUND);
@@ -38,61 +55,48 @@ export class ProjectService {
 
   /**
    * List projects with optional filtering, sorting, and pagination
+   * Now delegates all query logic to store layer
    */
   async listProjects(query = {}) {
     validateListQuery(query);
 
-    // Get total count before pagination
-    const totalCount = projectStore.count();
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.max(0, parseInt(query.limit, 10) || 0);
+    const offset = limit > 0 ? (page - 1) * limit : 0;
 
-    let projects = projectStore.findAll();
-
-    // Filter by status
-    if (query.status) {
-      projects = projects.filter(p => p.status === query.status);
-    }
-
-    // Filter by search term (matches name or clientName)
+    // Sanitize search term
+    let sanitizedSearch = null;
     if (query.search) {
-      // Sanitize search term: ensure string type, limit length, trim whitespace
-      const searchTerm = String(query.search).trim().slice(0, 100).toLowerCase();
-
-      if (searchTerm) {  // Only filter if search term is non-empty after sanitization
-        projects = projects.filter(p =>
-          p.name.toLowerCase().includes(searchTerm) ||
-          p.clientName.toLowerCase().includes(searchTerm)
-        );
+      sanitizedSearch = String(query.search).trim().slice(0, 100);
+      if (!sanitizedSearch) {
+        sanitizedSearch = null; // Empty after sanitization
       }
     }
 
-    // Get filtered count before pagination
-    const filteredCount = projects.length;
+    // Delegate to store - clean separation of concerns!
+    const projects = this.store.findAll({
+      status: query.status,
+      search: sanitizedSearch,
+      sortField: this._mapSortField(query.sort || SORT_FIELDS.CREATED_AT),
+      sortOrder: 'DESC',
+      limit: limit || undefined,
+      offset: offset || undefined
+    });
 
-    // Sort projects
-    if (query.sort) {
-      projects = this._sortProjects(projects, query.sort);
-    } else {
-      // Default sort by createdAt descending
-      projects = this._sortProjects(projects, SORT_FIELDS.CREATED_AT);
-    }
-
-    // Apply pagination if specified
-    const page = parseInt(query.page) || 1;
-    const limit = parseInt(query.limit) || 0; // 0 means no limit
-
-    if (limit > 0) {
-      const offset = (page - 1) * limit;
-      projects = projects.slice(offset, offset + limit);
-    }
+    // Get count with same filters
+    const totalCount = this.store.count({
+      status: query.status,
+      search: sanitizedSearch
+    });
 
     return {
       data: projects,
       pagination: {
         page,
         limit,
-        total: filteredCount,
-        totalPages: limit > 0 ? Math.ceil(filteredCount / limit) : 1,
-        hasNextPage: limit > 0 && page * limit < filteredCount,
+        total: totalCount,
+        totalPages: limit > 0 ? Math.ceil(totalCount / limit) : 1,
+        hasNextPage: limit > 0 && page * limit < totalCount,
         hasPreviousPage: page > 1
       }
     };
@@ -100,14 +104,14 @@ export class ProjectService {
 
   /**
    * Update project status
-   * Fixed: Check return value to handle race conditions where project is deleted/modified
+   * Fixed: Check return value to handle race conditions
    */
   async updateProjectStatus(id, newStatus) {
     const project = await this.getProjectById(id);
 
     validateStatusTransition(project.status, newStatus);
 
-    const updatedProject = projectStore.update(id, { status: newStatus });
+    const updatedProject = this.store.update(id, { status: newStatus });
 
     // Handle race condition: project could have been deleted between check and update
     if (!updatedProject) {
@@ -119,48 +123,33 @@ export class ProjectService {
 
   /**
    * Delete project (soft delete)
-   * Fixed: Check return value from softDelete to catch race conditions
+   * Fixed: Check return value from softDelete
    */
   async deleteProject(id) {
-    const project = projectStore.findById(id);
+    const project = this.store.findById(id);
 
     if (!project) {
       throw new AppError('Project not found', HTTP_STATUS.NOT_FOUND);
     }
 
-    const deleted = projectStore.softDelete(id);
+    const deleted = this.store.softDelete(id);
 
-    // Handle case where project was already deleted (race condition)
     if (!deleted) {
       throw new AppError('Project not found or already deleted', HTTP_STATUS.NOT_FOUND);
     }
   }
 
   /**
-   * Helper method to sort projects
-   * Fixed: Handle null/undefined values and invalid dates
+   * Map API sort field to database column
    */
-  _sortProjects(projects, sortField) {
-    return projects.sort((a, b) => {
-      const aDate = a[sortField];
-      const bDate = b[sortField];
+  _mapSortField(sortField) {
+    const mapping = {
+      [SORT_FIELDS.CREATED_AT]: 'created_at',
+      [SORT_FIELDS.START_DATE]: 'start_date',
+      'createdAt': 'created_at',
+      'startDate': 'start_date'
+    };
 
-      // Handle null/undefined - push to end
-      if (!aDate && !bDate) return 0;
-      if (!aDate) return 1;
-      if (!bDate) return -1;
-
-      const aValue = new Date(aDate).getTime();
-      const bValue = new Date(bDate).getTime();
-
-      // Handle invalid dates (NaN) - push to end
-      if (isNaN(aValue) && isNaN(bValue)) return 0;
-      if (isNaN(aValue)) return 1;
-      if (isNaN(bValue)) return -1;
-
-      return bValue - aValue; // Descending order (newest first)
-    });
+    return mapping[sortField] || 'created_at';
   }
 }
-
-export const projectService = new ProjectService();

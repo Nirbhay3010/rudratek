@@ -18,7 +18,7 @@ export const generalLimiter = rateLimit({
     res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json({
       success: false,
       error: 'Too many requests, please try again later',
-      retryAfter: Math.ceil(req.rateLimit.resetTime / 1000)
+      retryAfter: Math.ceil((req.rateLimit.resetTime - Date.now()) / 1000)
     });
   }
 });
@@ -41,7 +41,7 @@ export const strictLimiter = rateLimit({
     res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json({
       success: false,
       error: 'Too many requests, please slow down',
-      retryAfter: Math.ceil(req.rateLimit.resetTime / 1000)
+      retryAfter: Math.ceil((req.rateLimit.resetTime - Date.now()) / 1000)
     });
   }
 });
@@ -64,7 +64,7 @@ export const authLimiter = rateLimit({
     res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json({
       success: false,
       error: 'Too many authentication attempts, please try again later',
-      retryAfter: Math.ceil(req.rateLimit.resetTime / 1000)
+      retryAfter: Math.ceil((req.rateLimit.resetTime - Date.now()) / 1000)
     });
   }
 });

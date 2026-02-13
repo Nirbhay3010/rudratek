@@ -65,8 +65,11 @@ export class SQLiteProjectStore {
       return project;
     } catch (error) {
       // Check for unique constraint violation
-      if (error.code === 'SQLITE_CONSTRAINT') {
-        throw new Error('Project with this ID already exists');
+      if (error.code === 'SQLITE_CONSTRAINT' || error.message?.includes('UNIQUE constraint')) {
+        if (error.message?.includes('idx_projects_unique_name_client')) {
+          throw new Error('A project with this name and client already exists');
+        }
+        throw new Error('A project with this ID already exists');
       }
       throw error;
     }
@@ -104,9 +107,12 @@ export class SQLiteProjectStore {
     }
 
     // Search in name and client_name (case-insensitive)
+    // CRITICAL FIX: Escape LIKE wildcards to prevent SQL injection
     if (search) {
-      query += ' AND (name LIKE ? COLLATE NOCASE OR client_name LIKE ? COLLATE NOCASE)';
-      const searchPattern = `%${search}%`;
+      query += ' AND (name LIKE ? ESCAPE \'\\\' COLLATE NOCASE OR client_name LIKE ? ESCAPE \'\\\' COLLATE NOCASE)';
+      // Escape special LIKE characters: %, _, and \
+      const escapedSearch = search.replace(/[\\%_]/g, '\\$&');
+      const searchPattern = `%${escapedSearch}%`;
       params.push(searchPattern, searchPattern);
     }
 
@@ -149,8 +155,10 @@ export class SQLiteProjectStore {
     }
 
     if (search) {
-      query += ' AND (name LIKE ? COLLATE NOCASE OR client_name LIKE ? COLLATE NOCASE)';
-      const searchPattern = `%${search}%`;
+      query += ' AND (name LIKE ? ESCAPE \'\\\' COLLATE NOCASE OR client_name LIKE ? ESCAPE \'\\\' COLLATE NOCASE)';
+      // Escape special LIKE characters: %, _, and \
+      const escapedSearch = search.replace(/[\\%_]/g, '\\$&');
+      const searchPattern = `%${escapedSearch}%`;
       params.push(searchPattern, searchPattern);
     }
 
